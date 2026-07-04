@@ -16,6 +16,18 @@ const COLORS = [
   '#9e9e9e', // N - tuerca (gris metálico)
 ];
 
+const COLORS_PASTEL = [
+  null,
+  '#a7e8ef', // I
+  '#fff2b2', // O
+  '#dcb6e8', // T
+  '#bfe6c2', // S
+  '#f2b8b8', // Z
+  '#c3ddf7', // J
+  '#f7d1a3', // L
+  '#d6d6d6', // N
+];
+
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -43,6 +55,9 @@ const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+
+const SKINS = ['retro', 'neon', 'pastel', 'pixel'];
+let currentSkin = 'retro';
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -158,15 +173,81 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+function drawRoundedRect(context, x, y, w, h, r) {
+  if (context.roundRect) {
+    context.beginPath();
+    context.roundRect(x, y, w, h, r);
+    return;
+  }
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
+}
+
+function drawPixelPattern(context, px, py, size) {
+  context.strokeStyle = 'rgba(0,0,0,0.25)';
+  context.lineWidth = 1;
+  const step = size / 4;
+  for (let i = 1; i < 4; i++) {
+    context.beginPath();
+    context.moveTo(px + i * step, py);
+    context.lineTo(px + i * step, py + size);
+    context.stroke();
+    context.beginPath();
+    context.moveTo(px, py + i * step);
+    context.lineTo(px + size, py + i * step);
+    context.stroke();
+  }
+  context.strokeStyle = 'rgba(255,255,255,0.2)';
+  context.strokeRect(px + 1.5, py + 1.5, size - 3, size - 3);
+}
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const px = x * size, py = y * size;
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+
+  switch (currentSkin) {
+    case 'neon': {
+      const color = COLORS[colorIndex];
+      context.save();
+      context.shadowBlur = 15;
+      context.shadowColor = color;
+      context.fillStyle = color;
+      context.fillRect(px + 2, py + 2, size - 4, size - 4);
+      context.restore();
+      context.strokeStyle = color;
+      context.lineWidth = 1;
+      context.strokeRect(px + 1, py + 1, size - 2, size - 2);
+      break;
+    }
+    case 'pastel': {
+      const color = COLORS_PASTEL[colorIndex];
+      const r = Math.max(2, size * 0.18);
+      context.fillStyle = color;
+      drawRoundedRect(context, px + 2, py + 2, size - 4, size - 4, r);
+      context.fill();
+      break;
+    }
+    case 'pixel': {
+      const color = COLORS[colorIndex];
+      context.fillStyle = color;
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+      drawPixelPattern(context, px, py, size);
+      break;
+    }
+    default: {
+      const color = COLORS[colorIndex];
+      context.fillStyle = color;
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(px + 1, py + 1, size - 2, 4);
+    }
+  }
   context.globalAlpha = 1;
 }
 
@@ -327,6 +408,27 @@ themeToggle.addEventListener('click', () => {
   const isLight = !document.body.classList.contains('light-mode');
   applyTheme(isLight);
   localStorage.setItem('tetris-theme', isLight ? 'light' : 'dark');
+});
+
+const skinSelect = document.getElementById('skin-select');
+
+function applySkin(skin) {
+  currentSkin = skin;
+  document.body.classList.remove(...SKINS.map(s => `skin-${s}`));
+  document.body.classList.add(`skin-${skin}`);
+  skinSelect.value = skin;
+  if (current) {
+    draw();
+    drawNext();
+  }
+}
+
+const savedSkin = localStorage.getItem('tetris-skin');
+applySkin(SKINS.includes(savedSkin) ? savedSkin : 'retro');
+
+skinSelect.addEventListener('change', () => {
+  applySkin(skinSelect.value);
+  localStorage.setItem('tetris-skin', skinSelect.value);
 });
 
 init();
