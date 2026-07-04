@@ -95,6 +95,22 @@
           <button id="back-btn">Volver</button>
         </div>
 
+        <div id="name-entry" class="name-entry hidden">
+          <p class="records-label">¡Nuevo récord! Ingresa tu nombre</p>
+          <input id="name-input" type="text" maxlength="10" placeholder="NOMBRE" />
+          <button id="save-score-btn">Guardar</button>
+        </div>
+
+        <div id="records-panel" class="records-panel">
+          <p class="records-label">RÉCORDS</p>
+          <div class="records-meta">
+            <span>Mejor Tetris: <strong id="best-combo">0</strong></span>
+            <span>Máx. líneas: <strong id="max-lines">0</strong></span>
+          </div>
+          <ol id="records-list" class="records-list"></ol>
+          <button id="reset-records-btn">Borrar récords</button>
+        </div>
+
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>
